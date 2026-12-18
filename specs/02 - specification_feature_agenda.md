@@ -36,11 +36,12 @@ Champs par type :
 
 - `ajout` : `date` (date et heure), `repairCafe` (slug optionnel d'une fiche `locations`), `title` et `location` (obligatoires sans `repairCafe`, sinon surcharge optionnelle), `summary` ;
 - `report` : `repairCafe` (obligatoire), `date` (jour d'origine), `newDate` (nouvelle date et heure), `summary` ;
-- `annulation` : `repairCafe` (obligatoire), `date` (jour d'origine).
+- `annulation` : `repairCafe` (optionnel : absent = tous les Repair Cafes), `date` (jour d'origine ou premier jour), `dateFin` (optionnel, dernier jour inclus, pour annuler une periode).
 
 Regles :
 
-- pour `report` et `annulation`, l'occurrence recurrente du Repair Cafe au jour `date` n'est plus affichee (comparaison sur le jour calendaire) ;
+- pour `report`, l'occurrence recurrente du Repair Cafe au jour `date` n'est plus affichee ; pour `annulation`, les occurrences du Repair Cafe vise (ou de tous) du jour `date` au jour `dateFin` inclus (ou au seul jour `date`) ne le sont plus ; comparaison sur le jour calendaire ;
+- une annulation n'affecte jamais les `ajout` ni les `report` : pour garder un Repair Cafe ouvert pendant une periode annulee, ajouter un `ajout` ;
 - `annulation` : aucune entree n'est affichee (disparition) ;
 - `ajout` et `report` creent une permanence a la date voulue, dont le nom et l'adresse viennent de la fiche `location` liee (sauf surcharge pour `ajout`) ;
 - la bulle d'un `report` indique « Reportee, initialement prevue le <date> » ;

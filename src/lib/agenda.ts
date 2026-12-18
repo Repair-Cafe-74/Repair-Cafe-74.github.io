@@ -128,6 +128,14 @@ const isSameDay = (date: Date, other: Date) => {
   );
 };
 
+const dayKey = (date: Date) => {
+  const { year, month, day } = getAgendaDateParts(date);
+  return year * 10000 + month * 100 + day;
+};
+
+const isDayInRange = (date: Date, start: Date, end: Date) =>
+  dayKey(date) >= dayKey(start) && dayKey(date) <= dayKey(end);
+
 export const getIsoWeekNumber = (date: Date) => {
   const utcDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
   const day = utcDate.getUTCDay() || 7;
@@ -331,12 +339,13 @@ export const buildAgendaEntries = (
         const date = dateWithTime(cursor, rule.startsAt);
         if (date < today || date >= end) continue;
 
-        const isModified = modifications.some(
-          ({ data }) =>
-            (data.type === "report" || data.type === "annulation") &&
-            data.repairCafe === location.id &&
-            isSameDay(data.date, date),
-        );
+        const isModified = modifications.some(({ data }) => {
+          if (data.type === "ajout") return false;
+          if (data.type === "report") return data.repairCafe === location.id && isSameDay(data.date, date);
+          if (data.repairCafe && data.repairCafe !== location.id) return false;
+
+          return isSameDay(data.date, date) || (data.dateFin !== undefined && isDayInRange(date, data.date, data.dateFin));
+        });
         if (isModified) continue;
 
         entries.push({

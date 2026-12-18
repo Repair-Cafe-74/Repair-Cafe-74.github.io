@@ -100,8 +100,9 @@ const modificationsAgenda = defineCollection({
       }),
       z.object({
         type: z.literal("annulation"),
-        repairCafe: z.string(),
+        repairCafe: z.string().optional(),
         date: dateField,
+        dateFin: dateField.optional(),
       }),
     ])
     .superRefine((data, ctx) => {

@@ -79,7 +79,10 @@ collections:
                     search_fields: ["name"]
                     value_field: "{{slug}}.md"
                     display_fields: ["name"]
-                  - { label: "Date d'origine", name: "date", widget: "datetime", time_format: false, hint: "Jour de la permanence habituelle à annuler." }
+                    required: false
+                    hint: "Laisser vide pour annuler les permanences de tous les Repair Cafés."
+                  - { label: "Date (ou premier jour)", name: "date", widget: "datetime", time_format: false, hint: "Jour de la permanence habituelle à annuler." }
+                  - { label: "Dernier jour (inclus)", name: "dateFin", widget: "datetime", time_format: false, required: false, hint: "Optionnel : pour annuler toute une période, du premier au dernier jour inclus." }
 
   - name: "faq"
     label: "FAQ"

@@ -24,28 +24,62 @@ collections:
       - { label: "Résumé", name: "summary", widget: "text" }
       - { label: "Contenu", name: "body", widget: "markdown", required: false }
 
-  - name: "permanences"
-    label: "Permanences ponctuelles"
-    folder: "src/content/permanences"
-    create: true
-    identifier_field: "date"
-    summary: "{{date | date('YYYY-MM-DD')}} — {{repairCafe}} — {{location}} — {{title}}"
-    slug: "{{slug}}"
-    fields:
-      - { label: "Date", name: "date", widget: "datetime" }
-      - label: "Repair Café"
-        name: "repairCafe"
-        widget: "relation"
-        collection: "locations"
-        search_fields: ["name"]
-        value_field: "{{slug}}.md"
-        display_fields: ["name"]
-        required: false
-        hint: "Si renseigné, le nom et l'adresse du Repair Café sont repris automatiquement."
-      - { label: "Titre", name: "title", widget: "string", required: false, hint: "Obligatoire si aucun Repair Café n'est sélectionné." }
-      - { label: "Lieu", name: "location", widget: "string", required: false, hint: "Obligatoire si aucun Repair Café n'est sélectionné." }
-      - { label: "Résumé", name: "summary", widget: "text", required: false }
-      - { label: "Contenu", name: "body", widget: "markdown", required: false }
+  - name: "agenda"
+    label: "Modifications de l'agenda"
+    files:
+      - name: "modifications"
+        label: "Ajouts, reports et annulations"
+        file: "src/content/modifications-agenda.yml"
+        fields:
+          - label: "Modifications"
+            name: "modifications"
+            widget: "list"
+            summary: "{{fields.date}} — {{fields.type}} — {{fields.repairCafe}}"
+            typeKey: "type"
+            types:
+              - label: "Ajout d'une permanence"
+                name: "ajout"
+                widget: "object"
+                fields:
+                  - { label: "Date et heure", name: "date", widget: "datetime" }
+                  - label: "Repair Café"
+                    name: "repairCafe"
+                    widget: "relation"
+                    collection: "locations"
+                    search_fields: ["name"]
+                    value_field: "{{slug}}.md"
+                    display_fields: ["name"]
+                    required: false
+                    hint: "Si renseigné, le nom et l'adresse du Repair Café sont repris automatiquement."
+                  - { label: "Titre", name: "title", widget: "string", required: false, hint: "Obligatoire si aucun Repair Café n'est sélectionné." }
+                  - { label: "Lieu", name: "location", widget: "string", required: false, hint: "Obligatoire si aucun Repair Café n'est sélectionné." }
+                  - { label: "Résumé", name: "summary", widget: "text", required: false }
+              - label: "Report d'une permanence"
+                name: "report"
+                widget: "object"
+                fields:
+                  - label: "Repair Café"
+                    name: "repairCafe"
+                    widget: "relation"
+                    collection: "locations"
+                    search_fields: ["name"]
+                    value_field: "{{slug}}.md"
+                    display_fields: ["name"]
+                  - { label: "Date d'origine", name: "date", widget: "datetime", time_format: false, hint: "Jour de la permanence habituelle à reporter." }
+                  - { label: "Nouvelle date et heure", name: "newDate", widget: "datetime" }
+                  - { label: "Message", name: "summary", widget: "text", required: false }
+              - label: "Annulation d'une permanence"
+                name: "annulation"
+                widget: "object"
+                fields:
+                  - label: "Repair Café"
+                    name: "repairCafe"
+                    widget: "relation"
+                    collection: "locations"
+                    search_fields: ["name"]
+                    value_field: "{{slug}}.md"
+                    display_fields: ["name"]
+                  - { label: "Date d'origine", name: "date", widget: "datetime", time_format: false, hint: "Jour de la permanence habituelle à annuler." }
 
   - name: "faq"
     label: "FAQ"

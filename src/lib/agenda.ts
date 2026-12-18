@@ -9,6 +9,7 @@ export type AgendaEntry = {
   startsAt: string | null;
   title: string;
   location?: string;
+  summary?: string;
   detailId: string;
   sourceId: string;
 };
@@ -32,7 +33,7 @@ export type CalendarDay = {
 
 type LocationEntry = CollectionEntry<"locations">;
 type EventEntry = CollectionEntry<"events">;
-type PermanenceEntry = CollectionEntry<"permanences">;
+type ModificationEntry = CollectionEntry<"modificationsAgenda">;
 
 export const agendaTimeZone = "Europe/Paris";
 
@@ -275,7 +276,7 @@ const getPeriod = (now = new Date()) => {
 export const buildAgendaEntries = (
   events: EventEntry[],
   locations: LocationEntry[],
-  permanences: PermanenceEntry[] = [],
+  modifications: ModificationEntry[] = [],
   now = new Date(),
 ) => {
   const { today, firstMonth, end } = getPeriod(now);
@@ -297,22 +298,27 @@ export const buildAgendaEntries = (
     }
   }
 
-  for (const permanence of permanences) {
-    if (permanence.data.date < today || permanence.data.date >= end) continue;
+  for (const modification of modifications) {
+    const { data } = modification;
+    if (data.type === "annulation") continue;
 
-    const linkedLocation = permanence.data.repairCafe
-      ? locationMap.get(permanence.data.repairCafe)
-      : undefined;
+    const date = data.type === "report" ? data.newDate : data.date;
+    if (date < today || date >= end) continue;
+
+    const linkedLocation = data.repairCafe ? locationMap.get(data.repairCafe) : undefined;
+    const title = (data.type === "ajout" ? data.title : undefined) ?? linkedLocation?.data.name ?? "";
+    const location = (data.type === "ajout" ? data.location : undefined) ?? linkedLocation?.data.address;
 
     entries.push({
-      id: `permanence-oneoff-${permanence.id}`,
+      id: `permanence-oneoff-${modification.id}`,
       kind: "permanence",
-      date: permanence.data.date,
-      startsAt: startTimeFromDate(permanence.data.date),
-      title: permanence.data.title ?? linkedLocation?.data.name ?? "",
-      location: permanence.data.location ?? linkedLocation?.data.address,
-      detailId: detailId("agenda-permanence", permanence.id),
-      sourceId: permanence.id,
+      date,
+      startsAt: startTimeFromDate(date),
+      title,
+      location,
+      summary: data.summary,
+      detailId: detailId("agenda-permanence", modification.id),
+      sourceId: modification.id,
     });
   }
 
@@ -324,6 +330,14 @@ export const buildAgendaEntries = (
 
         const date = dateWithTime(cursor, rule.startsAt);
         if (date < today || date >= end) continue;
+
+        const isModified = modifications.some(
+          ({ data }) =>
+            (data.type === "report" || data.type === "annulation") &&
+            data.repairCafe === location.id &&
+            isSameDay(data.date, date),
+        );
+        if (isModified) continue;
 
         entries.push({
           id: `permanence-${location.id}-${date.toISOString()}`,

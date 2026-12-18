@@ -1,4 +1,6 @@
 import { defineCollection, z } from "astro:content";
+import { file } from "astro/loaders";
+import { parse } from "yaml";
 
 const events = defineCollection({
   type: "content",
@@ -72,18 +74,38 @@ const locations = defineCollection({
   }),
 });
 
-const permanences = defineCollection({
-  type: "content",
+const dateField = z.coerce.date();
+
+const modificationsAgenda = defineCollection({
+  loader: file("src/content/modifications-agenda.yml", {
+    parser: (text) =>
+      (parse(text)?.modifications ?? []).map((item: object, index: number) => ({ id: String(index), ...item })),
+  }),
   schema: z
-    .object({
-      date: z.coerce.date(),
-      repairCafe: z.string().optional(),
-      title: z.string().optional(),
-      location: z.string().optional(),
-      summary: z.string().optional(),
-    })
+    .discriminatedUnion("type", [
+      z.object({
+        type: z.literal("ajout"),
+        date: dateField,
+        repairCafe: z.string().optional(),
+        title: z.string().optional(),
+        location: z.string().optional(),
+        summary: z.string().optional(),
+      }),
+      z.object({
+        type: z.literal("report"),
+        repairCafe: z.string(),
+        date: dateField,
+        newDate: dateField,
+        summary: z.string().optional(),
+      }),
+      z.object({
+        type: z.literal("annulation"),
+        repairCafe: z.string(),
+        date: dateField,
+      }),
+    ])
     .superRefine((data, ctx) => {
-      if (data.repairCafe) return;
+      if (data.type !== "ajout" || data.repairCafe) return;
 
       if (!data.title) {
         ctx.addIssue({
@@ -103,4 +125,4 @@ const permanences = defineCollection({
     }),
 });
 
-export const collections = { events, faq, press, news, resources, photos, locations, permanences };
+export const collections = { events, faq, press, news, resources, photos, locations, modificationsAgenda };

@@ -6,15 +6,15 @@ import PageHeader from "../components/PageHeader.astro";
 import { agendaTimeZone, buildAgendaEntries, buildAgendaMonths, getFirstMonthWithEntries } from "../lib/agenda";
 
 const events = (await getCollection("events")).sort((a, b) => a.data.date.valueOf() - b.data.date.valueOf());
-const permanences = (await getCollection("permanences")).sort((a, b) => a.data.date.valueOf() - b.data.date.valueOf());
 const locations = (await getCollection("locations")).sort((a, b) => a.data.name.localeCompare(b.data.name, "fr"));
 const locationMap = new Map(locations.map((location) => [location.id, location]));
-const entries = buildAgendaEntries(events, locations, permanences);
+const modifications = await getCollection("modificationsAgenda");
+const entries = buildAgendaEntries(events, locations, modifications);
 const calendarMonths = buildAgendaMonths(entries);
 const initialMonthIndex = getFirstMonthWithEntries(calendarMonths);
 const upcomingEvents = events.filter((event) => entries.some((entry) => entry.kind === "event" && entry.sourceId === event.id));
-const upcomingPermanences = permanences.filter((permanence) =>
-  entries.some((entry) => entry.sourceId === permanence.id && entry.detailId.startsWith("agenda-permanence-")),
+const upcomingModifications = modifications.filter((modification) =>
+  entries.some((entry) => entry.sourceId === modification.id && entry.detailId.startsWith("agenda-permanence-")),
 );
 const eventStartTimes = new Map(
   entries
@@ -55,20 +55,22 @@ const locationDetails = await Promise.all(locations.map(async (location) => ({
   hasContent: (location.body?.trim().length ?? 0) > 0,
   ...(await location.render()),
 })));
-const permanenceDetails = await Promise.all(upcomingPermanences.map(async (permanence) => {
-  const linkedLocation = permanence.data.repairCafe ? locationMap.get(permanence.data.repairCafe) : undefined;
+const modificationDetails = await Promise.all(upcomingModifications.map(async ({ id, data }) => {
+  if (data.type === "annulation") throw new Error("Une annulation n'a pas de détail d'agenda.");
+
+  const linkedLocation = data.repairCafe ? locationMap.get(data.repairCafe) : undefined;
   const linkedLocationRender = linkedLocation ? await linkedLocation.render() : null;
-  const permanenceRender = await permanence.render();
 
   return {
-    permanence,
+    id,
     linkedLocation,
     LinkedLocationContent: linkedLocationRender?.Content ?? null,
     linkedLocationHasContent: (linkedLocation?.body?.trim().length ?? 0) > 0,
-    title: permanence.data.title ?? linkedLocation?.data.name ?? "",
-    address: permanence.data.location ?? linkedLocation?.data.address ?? "",
-    hasContent: (permanence.body?.trim().length ?? 0) > 0,
-    Content: permanenceRender.Content,
+    title: (data.type === "ajout" ? data.title : undefined) ?? linkedLocation?.data.name ?? "",
+    address: (data.type === "ajout" ? data.location : undefined) ?? linkedLocation?.data.address ?? "",
+    date: data.type === "report" ? data.newDate : data.date,
+    originalDate: data.type === "report" ? data.date : null,
+    summary: data.summary,
   };
 }));
 ---
@@ -200,14 +202,19 @@ const permanenceDetails = await Promise.all(upcomingPermanences.map(async (perma
           </article>
         ))}
 
-        {permanenceDetails.map(({ permanence, linkedLocation, LinkedLocationContent, linkedLocationHasContent, title, address, Content, hasContent }) => (
-          <article id={`agenda-permanence-${permanence.id.replace(/[^a-zA-Z0-9_-]/g, "-")}`} class="agenda-detail-template">
+        {modificationDetails.map(({ id, linkedLocation, LinkedLocationContent, linkedLocationHasContent, title, address, date, originalDate, summary }) => (
+          <article id={`agenda-permanence-${id.replace(/[^a-zA-Z0-9_-]/g, "-")}`} class="agenda-detail-template">
             <p class="mb-3 inline-flex rounded bg-leaf/12 px-2 py-1 text-xs font-semibold uppercase text-leaf">Permanence</p>
             <h3 class="text-2xl font-semibold">{title}</h3>
             <p class="mt-4 flex items-start gap-2 text-sm font-semibold text-ink/80">
               <CalendarDays class="mt-0.5 shrink-0 text-leaf" size={17} aria-hidden="true" />
-              <time datetime={permanence.data.date.toISOString()}>{formatEntryDateTime(permanence.data.date, permanenceStartTimes.get(permanence.id) ?? null)}</time>
+              <time datetime={date.toISOString()}>{formatEntryDateTime(date, permanenceStartTimes.get(id) ?? null)}</time>
             </p>
+            {originalDate && (
+              <p class="mt-2 text-sm font-semibold text-clay">
+                Reportée, initialement prévue le {fullDateFormatter.format(originalDate)}.
+              </p>
+            )}
             {address && (
               <p class="mt-2 flex items-start gap-2 text-sm leading-6 text-ink/70">
                 <MapPin class="mt-0.5 shrink-0 text-clay" size={17} aria-hidden="true" />
@@ -225,13 +232,8 @@ const permanenceDetails = await Promise.all(upcomingPermanences.map(async (perma
                 Site web
               </a>
             )}
-            {permanence.data.summary && (
-              <p class="mt-4 leading-7 text-ink/72">{permanence.data.summary}</p>
-            )}
-            {hasContent && (
-              <div class="prose-content mt-4 text-sm text-ink/70">
-                <Content />
-              </div>
+            {summary && (
+              <p class="mt-4 leading-7 text-ink/72">{summary}</p>
             )}
             {LinkedLocationContent && linkedLocationHasContent && (
               <div class="prose-content mt-5 text-sm text-ink/75">

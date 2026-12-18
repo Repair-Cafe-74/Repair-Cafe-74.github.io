@@ -6,10 +6,9 @@ import { agendaTimeZone, type AgendaEntry } from "../lib/agenda";
 type Props = {
   entry: AgendaEntry;
   event?: CollectionEntry<"events"> | null;
-  permanence?: CollectionEntry<"permanences"> | null;
 };
 
-const { entry, event, permanence } = Astro.props;
+const { entry, event } = Astro.props;
 const formattedDate = new Intl.DateTimeFormat("fr-FR", {
   dateStyle: "full",
   timeZone: agendaTimeZone,
@@ -19,7 +18,7 @@ const title = entry.kind === "event" && event ? event.data.title : entry.title;
 const locationText = entry.kind === "event" && event ? event.data.location : entry.location;
 const description = entry.kind === "event" && event
   ? event.data.summary
-  : permanence?.data.summary ?? "";
+  : entry.summary ?? "";
 const label = entry.kind === "event" ? "Événement" : "Permanence";
 ---
 

@@ -26,7 +26,7 @@ Le proxy local Decap écrit directement dans les fichiers Markdown du dépôt. L
 ## Collections de contenu
 
 - `src/content/events` : événements ponctuels de l'agenda
-- `src/content/permanences` : permanences ponctuelles de l'agenda
+- `src/content/modifications-agenda.yml` : ajouts, reports et annulations de permanences de l'agenda (fichier unique)
 - `src/content/locations` : lieux affichés sur la carte
 - `src/content/news` : actualités
 - `src/content/faq` : questions fréquentes

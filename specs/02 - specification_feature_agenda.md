@@ -5,7 +5,7 @@
 La page Agenda affiche, sur les 12 prochains mois, trois familles d'evenements :
 
 - les permanences recurrentes des Repair Cafes, inferees depuis les fiches `locations` ;
-- les permanences ponctuelles, decrites dans les fiches `permanences` ;
+- les ajouts, reports et annulations de permanences, decrits dans `modifications-agenda.yml` ;
 - les evenements ponctuels, decrits dans les fiches `events`.
 
 L'affichage est un calendrier mensuel navigable.
@@ -24,20 +24,27 @@ Champs utilises :
 - `link` : lien optionnel affiche dans la bulle ;
 - contenu Markdown de la fiche : texte complementaire affiche dans la bulle s'il est disponible.
 
-### Permanences ponctuelles
+### Modifications de l'agenda
 
-Les permanences ponctuelles sont lues depuis la collection `permanences`.
+Les ajouts, reports et annulations de permanences sont lus depuis le fichier unique `src/content/modifications-agenda.yml` (collection `modificationsAgenda`, liste `modifications`). Chaque entree a un `type` :
 
-Champs utilises :
+- `ajout` : permanence ponctuelle supplementaire ;
+- `report` : deplace une occurrence recurrente ;
+- `annulation` : supprime une occurrence recurrente.
 
-- `date` : date et heure de la session ;
-- `repairCafe` : slug optionnel d'une fiche `locations` ;
-- `title` : titre affiche, obligatoire si `repairCafe` est absent, sinon surcharge optionnelle ;
-- `location` : adresse affichee, obligatoire si `repairCafe` est absent, sinon surcharge optionnelle ;
-- `summary` : resume affiche dans la bulle ;
-- contenu Markdown de la fiche : texte complementaire affiche dans la bulle s'il est disponible.
+Champs par type :
 
-Si `repairCafe` est renseigne, le nom et l'adresse du Repair Cafe sont repris depuis la fiche `locations`, sauf surcharge via `title` ou `location`.
+- `ajout` : `date` (date et heure), `repairCafe` (slug optionnel d'une fiche `locations`), `title` et `location` (obligatoires sans `repairCafe`, sinon surcharge optionnelle), `summary` ;
+- `report` : `repairCafe` (obligatoire), `date` (jour d'origine), `newDate` (nouvelle date et heure), `summary` ;
+- `annulation` : `repairCafe` (obligatoire), `date` (jour d'origine).
+
+Regles :
+
+- pour `report` et `annulation`, l'occurrence recurrente du Repair Cafe au jour `date` n'est plus affichee (comparaison sur le jour calendaire) ;
+- `annulation` : aucune entree n'est affichee (disparition) ;
+- `ajout` et `report` creent une permanence a la date voulue, dont le nom et l'adresse viennent de la fiche `location` liee (sauf surcharge pour `ajout`) ;
+- la bulle d'un `report` indique « Reportee, initialement prevue le <date> » ;
+- les entrees dont la date est passee sont ignorees et peuvent etre supprimees du fichier.
 
 ### Evenements ponctuels
 
@@ -120,14 +127,14 @@ Pour une permanence recurrente, la bulle affiche les informations de la fiche `l
 - lien optionnel ;
 - contenu Markdown, s'il est disponible.
 
-Pour une permanence ponctuelle, la bulle affiche les informations de la fiche `permanence` :
+Pour un ajout ou un report, la bulle affiche :
 
 - nom (depuis `title` ou la fiche `location` liee) ;
 - date complete et heure ;
 - adresse (depuis `location` ou la fiche `location` liee) ;
 - horaires recurrents et lien web de la fiche `location` liee, si `repairCafe` est renseigne ;
 - resume ;
-- contenu Markdown de la permanence, s'il est disponible ;
+- pour un report, la mention « Reportee, initialement prevue le <date> » ;
 - contenu Markdown de la fiche `location` liee, s'il est disponible.
 
 Pour un evenement ponctuel, la bulle affiche les informations de la fiche `event` :
@@ -152,7 +159,7 @@ La logique de generation est centralisee dans `src/lib/agenda.ts`.
 
 La page `src/pages/agenda.astro` :
 
-- charge les collections `events`, `locations` et `permanences` ;
+- charge les collections `events`, `locations` et `modificationsAgenda` ;
 - genere les occurrences ;
 - construit les 12 mois ;
 - rend les templates de detail cote serveur ;

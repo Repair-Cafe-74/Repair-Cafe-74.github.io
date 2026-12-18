@@ -1,0 +1,19 @@
+# Modifications de l'agenda : ajouts, reports et annulations de permanences.
+# Les entrées dont la date est passée sont ignorées et peuvent être supprimées.
+modifications:
+  - type: report
+    repairCafe: meythet.md
+    date: "2027-01-02"
+    newDate: "2027-01-09T09:30:00+01:00"
+    summary: "Report exceptionnel d'une semaine pour cause de vacances."
+  - type: report
+    repairCafe: veyrier-du-lac.md
+    date: "2027-01-02"
+    newDate: "2027-01-09T09:00:00+01:00"
+    summary: "Report exceptionnel d'une semaine pour cause de vacances."
+  - type: annulation
+    repairCafe: mikado.md
+    date: "2027-01-02"
+  - type: ajout
+    date: "2026-07-11T09:00:00+02:00"
+    repairCafe: saint-felix.md
